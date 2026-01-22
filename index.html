@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Extrato DV Cred</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-blue: #1a237e;
+            --light-blue-bg: #e3f2fd;
+            --paid-bg: #7FFF00; /* Verde Chartreuse */
+            --paid-text: #2e7d32;
+            --open-border: #ffc107;
+            --danger-red: #d32f2f;
+            --text-dark: #333;
+        }
+
+        html, body {
+            min-height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f5f5;
+            box-sizing: border-box;
+        }
+
+        .main-wrapper { padding: 20px; }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Área de Configuração */
+        .config-area {
+            border-bottom: 2px dashed #ccc;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .col { flex: 1; min-width: 140px; }
+        input, select {
+            width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;
+        }
+        label { font-size: 0.85em; font-weight: bold; color: #666; display: block; margin-bottom: 4px; }
+        
+        .btn-gerar {
+            width: 100%; padding: 12px; background: var(--primary-blue); color: white; border: none;
+            border-radius: 5px; font-size: 1.1em; cursor: pointer; text-align: center; font-weight: bold;
+        }
+        .btn-gerar:hover { opacity: 0.9; }
+        .btn-gerar:disabled { background: #ccc; cursor: not-allowed; }
+
+        .btn-download { background-color: #28a745; margin-top: 20px; }
+
+        /* Estilo do Extrato */
+        #visualizacao { display: none; }
+        
+        #extrato-target { 
+            padding: 25px;
+            background: white;
+            max-width: 100%;
+            margin: 0 auto;
+            /* Garante fundo branco na imagem */
+            background-color: #ffffff; 
+        }
+
+        .header-title {
+            text-align: center; color: #888; text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; margin-bottom: 5px;
+        }
+        .client-name {
+            text-align: center; color: var(--primary-blue); font-size: 1.8em; font-weight: 900; margin: 0 0 10px 0; text-transform: uppercase; line-height: 1.1;
+        }
+        .loan-details {
+            text-align: center; color: #666; font-size: 0.95em; margin-bottom: 20px;
+        }
+
+        .summary-box {
+            background-color: var(--light-blue-bg);
+            color: #0d47a1;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            border: 1px solid #bbdefb;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .card.open { background: white; }
+        .card.open::before {
+            content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 6px;
+            background-color: var(--open-border); border-radius: 0 4px 4px 0;
+        }
+        
+        .card.paid {
+            background-color: var(--paid-bg);
+            border-color: #b2ff59;
+        }
+        .card.paid::before { display: none; }
+
+        .card-info { display: flex; flex-direction: column; }
+        .card-title { font-weight: bold; font-size: 1.1em; color: #000; margin-bottom: 2px; }
+        .card-value { color: #666; font-size: 0.95em; }
+
+        .status-btn {
+            display: flex; align-items: center; gap: 5px;
+            cursor: pointer; user-select: none;
+            font-weight: bold; font-size: 0.9em;
+        }
+
+        .status-open-text { color: #000; font-weight: 800; }
+        .icon-circle {
+            width: 20px; height: 20px;
+            border: 3px solid var(--danger-red);
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-paid-text { color: var(--paid-text); font-weight: 800; }
+        .icon-check {
+            width: 24px; height: 24px;
+            background: var(--paid-text);
+            color: white;
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8em;
+        }
+        
+        @media (max-width: 480px) {
+            .btn-gerar { font-size: 1em; padding: 15px; }
+            .main-wrapper { padding: 10px; }
+            .container { padding: 15px; }
+            #extrato-target { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="container">
+        <div class="config-area" id="painel-config">
+            <h3 style="margin-top:0; color:#444;">Gerador de Extrato</h3>
+            <div class="form-row">
+                <div class="col"><label>Empresa</label><input type="text" id="empresa" value="DV CRED"></div>
+                <div class="col"><label>Cliente</label><input type="text" id="cliente" placeholder="Nome do Cliente"></div>
+            </div>
+            <div class="form-row">
+                <div class="col"><label>Valor (Mão)</label><input type="number" id="valor" step="0.01"></div>
+                <div class="col"><label>Juros %</label><input type="number" id="juros" value="20"></div>
+            </div>
+            <div class="form-row">
+                <div class="col"><label>Qtd Parcelas</label><input type="number" id="parcelas" value="20"></div>
+                <div class="col">
+                    <label>Frequência</label>
+                    <select id="frequencia">
+                        <option value="1">Diário</option>
+                        <option value="7">Semanal</option>
+                        <option value="15">Quinzenal</option>
+                        <option value="30">Mensal</option>
+                    </select>
+                </div>
+                <div class="col"><label>1º Vencimento</label><input type="date" id="data"></div>
+            </div>
+            <button class="btn-gerar" onclick="gerarExtrato()">GERAR EXTRATO</button>
+        </div>
+
+        <div id="visualizacao">
+            <div id="extrato-target">
+                <div class="header-title" id="print-empresa">EXTRATO - DV CRED</div>
+                <h1 class="client-name" id="print-cliente">NOME DO CLIENTE</h1>
+                
+                <div class="loan-details">
+                    <span id="detalhe-valor">Valor: R$ 0,00</span> | 
+                    <span id="detalhe-juros">Juros: 0%</span> | 
+                    <span id="detalhe-prazo">Prazo: 0 dias</span>
+                </div>
+
+                <div class="summary-box">
+                    Total: <span id="total-geral">R$ 0,00</span> | Resta: <span id="total-resta">R$ 0,00</span>
+                </div>
+
+                <div id="lista-parcelas">
+                    </div>
+            </div>
+
+            <button class="btn-gerar btn-download" onclick="baixarImagemFantasma()">
+                <i class="fas fa-download"></i> BAIXAR IMAGEM COMPLETA
+            </button>
+
+            <button class="btn-gerar" style="margin-top: 10px; background: #666;" onclick="location.reload()">
+                <i class="fas fa-sync"></i> NOVO
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('data').valueAsDate = new Date();
+
+    let totalEmprestimo = 0;
+    let valorParcelaIndividual = 0;
+
+    function formatMoeda(val) {
+        return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarDataExtrato(dateObj) {
+        const dia = String(dateObj.getDate()).padStart(2, '0');
+        const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+        const diaSemana = diasSemana[dateObj.getDay()];
+        return `${dia}/${mes} (${diaSemana})`;
+    }
+
+    function gerarExtrato() {
+        const empresa = document.getElementById('empresa').value;
+        const cliente = document.getElementById('cliente').value || "CLIENTE";
+        const valor = parseFloat(document.getElementById('valor').value) || 0;
+        const juros = parseFloat(document.getElementById('juros').value) || 0;
+        const qtd = parseInt(document.getElementById('parcelas').value) || 1;
+        const freq = parseInt(document.getElementById('frequencia').value);
+        const dataInic = document.getElementById('data').value;
+
+        if(!dataInic) { alert('Selecione uma data'); return; }
+
+        totalEmprestimo = valor + (valor * (juros / 100));
+        valorParcelaIndividual = totalEmprestimo / qtd;
+
+        document.getElementById('print-empresa').innerText = "EXTRATO - " + empresa.toUpperCase();
+        document.getElementById('print-cliente').innerText = cliente.toUpperCase();
+        
+        const prazoDias = qtd * freq; 
+        document.getElementById('detalhe-valor').innerText = `Valor: ${formatMoeda(valor)}`;
+        document.getElementById('detalhe-juros').innerText = `Juros: ${juros}%`;
+        document.getElementById('detalhe-prazo').innerText = `Prazo: ${prazoDias} dias`;
+        document.getElementById('total-geral').innerText = formatMoeda(totalEmprestimo);
+        
+        const lista = document.getElementById('lista-parcelas');
+        lista.innerHTML = '';
+        
+        let dataAtual = new Date(dataInic + "T00:00:00");
+
+        for (let i = 1; i <= qtd; i++) {
+            const div = document.createElement('div');
+            div.className = 'card open';
+            div.id = `card-${i}`;
+            div.dataset.pago = "false"; 
+            div.dataset.valor = valorParcelaIndividual;
+
+            const num = String(i).padStart(2, '0');
+            const dataFmt = formatarDataExtrato(dataAtual);
+            
+            div.innerHTML = `
+                <div class="card-info">
+                    <span class="card-title">${num} - ${dataFmt}</span>
+                    <span class="card-value">${formatMoeda(valorParcelaIndividual)}</span>
+                </div>
+                <div class="status-btn" onclick="togglePagamento(${i})">
+                    <div class="render-status"></div>
+                </div>
+            `;
+            
+            lista.appendChild(div);
+            renderStatus(div, false);
+            dataAtual.setDate(dataAtual.getDate() + freq);
+        }
+
+        document.getElementById('painel-config').style.display = 'none';
+        document.getElementById('visualizacao').style.display = 'block';
+        window.scrollTo(0,0);
+        atualizarResta();
+    }
+
+    function renderStatus(element, isPaid) {
+        const container = element.querySelector('.render-status');
+        if (isPaid) {
+            container.innerHTML = `
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="icon-check"><i class="fas fa-check"></i></span>
+                    <span class="status-paid-text">PAGO</span>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="icon-circle"></span>
+                    <span class="status-open-text">ABERTO</span>
+                </div>
+            `;
+        }
+    }
+
+    function togglePagamento(index) {
+        const card = document.getElementById(`card-${index}`);
+        const isPaid = card.dataset.pago === "true";
+        
+        if (isPaid) {
+            card.dataset.pago = "false";
+            card.className = "card open";
+            renderStatus(card, false);
+        } else {
+            card.dataset.pago = "true";
+            card.className = "card paid";
+            renderStatus(card, true);
+        }
+        atualizarResta();
+    }
+
+    function atualizarResta() {
+        const cards = document.querySelectorAll('.card');
+        let resta = 0;
+        cards.forEach(card => {
+            if (card.dataset.pago === "false") {
+                resta += parseFloat(card.dataset.valor);
+            }
+        });
+        document.getElementById('total-resta').innerText = formatMoeda(resta);
+    }
+
+    // ==========================================
+    // NOVA FUNÇÃO "FANTASMA" (SOLUÇÃO DEFINITIVA)
+    // ==========================================
+    function baixarImagemFantasma() {
+        const sourceElement = document.getElementById('extrato-target');
+        const btn = document.querySelector('.btn-download');
+        const originalText = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
+        btn.disabled = true;
+
+        // 1. Clona o elemento original
+        const clone = sourceElement.cloneNode(true);
+
+        // 2. Configura o clone para ser "invisível" mas renderizado
+        // Movemos ele para fora da tela (-9999px)
+        clone.style.position = 'absolute';
+        clone.style.top = '0';
+        clone.style.left = '-9999px'; 
+        clone.style.width = sourceElement.offsetWidth + 'px'; // Mantém largura original
+        clone.style.height = 'auto'; // Força altura automática
+        clone.style.overflow = 'visible';
+        clone.style.zIndex = '-1';
+        
+        // Adiciona o clone ao corpo do site
+        document.body.appendChild(clone);
+
+        // 3. Calcula a altura total REAL do clone expandido
+        const fullHeight = clone.scrollHeight;
+
+        // 4. Captura a imagem do CLONE (não do original)
+        setTimeout(() => {
+            html2canvas(clone, {
+                scale: 2, // Qualidade
+                backgroundColor: "#ffffff",
+                useCORS: true,
+                height: fullHeight, // Altura exata do clone
+                windowHeight: fullHeight, // Altura da janela virtual
+                scrollY: 0
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Extrato-${document.getElementById('cliente').value || 'Cliente'}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                // Limpeza: remove o clone e restaura botão
+                document.body.removeChild(clone);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(err => {
+                console.error(err);
+                alert("Erro ao gerar. Tente novamente.");
+                if(clone) document.body.removeChild(clone);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }, 500); // Aguarda meio segundo para garantir que o clone renderizou
+    }
+</script>
+
+</body>
+</html>
